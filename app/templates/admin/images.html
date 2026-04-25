@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Images · Admin{% endblock %}
+{% block content %}
+
+<div class="flex gap-8">
+  {% include "admin/_nav.html" %}
+  <div class="flex-1">
+    <h1 class="text-2xl font-bold mb-6">Images</h1>
+
+    <form id="upload-form" class="bg-white p-5 rounded-xl border border-zinc-200 mb-8">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <input type="file" id="file" accept="image/*" required class="border border-zinc-300 rounded-lg px-3 py-2" />
+        <input type="text" id="alt_text" placeholder="Alt text" class="border border-zinc-300 rounded-lg px-3 py-2" />
+        <input type="text" id="caption" placeholder="Caption" class="border border-zinc-300 rounded-lg px-3 py-2" />
+      </div>
+      <button class="mt-3 px-5 py-2 bg-indigo-600 text-white rounded-lg">Upload</button>
+    </form>
+
+    {% if images %}
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+      {% for img in images %}
+      <div class="bg-white rounded-lg border border-zinc-200 overflow-hidden group relative">
+        <img src="{{ img.url }}" alt="{{ img.alt_text }}" class="w-full aspect-square object-cover" />
+        <div class="p-2 text-xs">
+          <div class="text-zinc-700 truncate">{{ img.alt_text or img.filename }}</div>
+          <div class="text-zinc-400">{{ img.width }}×{{ img.height }}</div>
+        </div>
+        <button onclick="deleteImage({{ img.id }})" class="absolute top-1 right-1 px-2 py-0.5 bg-red-600 text-white text-xs rounded opacity-0 group-hover:opacity-100">Delete</button>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-zinc-500">No images yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+document.getElementById("upload-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const fd = new FormData();
+  fd.append("file", document.getElementById("file").files[0]);
+  fd.append("alt_text", document.getElementById("alt_text").value);
+  fd.append("caption", document.getElementById("caption").value);
+  const res = await fetch("/api/images", { method: "POST", body: fd });
+  if (res.ok) location.reload();
+  else alert("Upload failed");
+});
+
+async function deleteImage(id) {
+  if (!confirm("Delete this image?")) return;
+  const res = await fetch(`/api/images/${id}`, { method: "DELETE" });
+  if (res.ok) location.reload();
+}
+</script>
+
+{% endblock %}

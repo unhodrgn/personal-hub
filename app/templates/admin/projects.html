@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Projects · Admin{% endblock %}
+{% block content %}
+
+<div class="flex gap-8">
+  {% include "admin/_nav.html" %}
+  <div class="flex-1 max-w-4xl">
+    <h1 class="text-2xl font-bold mb-6">Projects</h1>
+
+    <details class="bg-white p-5 rounded-xl border border-zinc-200 mb-6" id="new-form">
+      <summary class="cursor-pointer font-medium">+ New project</summary>
+      <form onsubmit="saveProject(event, null)" class="mt-4 space-y-3">
+        <input name="title" placeholder="Title" required class="w-full px-3 py-2 border border-zinc-300 rounded-lg" />
+        <input name="slug" placeholder="Slug (auto if empty)" class="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono text-sm" />
+        <textarea name="description" placeholder="Description" rows="3" class="w-full px-3 py-2 border border-zinc-300 rounded-lg"></textarea>
+        <input name="tech_stack" placeholder="Tech stack (comma-separated, e.g. Python, FastAPI, Postgres)" class="w-full px-3 py-2 border border-zinc-300 rounded-lg" />
+        <div class="grid grid-cols-2 gap-3">
+          <input name="github_url" placeholder="GitHub URL" class="px-3 py-2 border border-zinc-300 rounded-lg" />
+          <input name="demo_url" placeholder="Demo URL" class="px-3 py-2 border border-zinc-300 rounded-lg" />
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <select name="cover_image_id" class="px-3 py-2 border border-zinc-300 rounded-lg">
+            <option value="">— no cover —</option>
+            {% for img in images %}<option value="{{ img.id }}">{{ img.filename }}</option>{% endfor %}
+          </select>
+          <input type="number" name="display_order" placeholder="Order" value="0" class="px-3 py-2 border border-zinc-300 rounded-lg" />
+          <label class="flex items-center gap-2"><input type="checkbox" name="featured" /> Featured</label>
+        </div>
+        <button class="px-5 py-2 bg-indigo-600 text-white rounded-lg">Create</button>
+      </form>
+    </details>
+
+    {% if projects %}
+    <div class="space-y-3">
+      {% for p in projects %}
+      <div class="bg-white p-4 rounded-xl border border-zinc-200">
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex-1">
+            <div class="flex items-center gap-2">
+              <h3 class="font-semibold">{{ p.title }}</h3>
+              {% if p.featured %}<span class="text-xs px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full">★</span>{% endif %}
+              <span class="text-xs text-zinc-400 font-mono">/{{ p.slug }}</span>
+            </div>
+            <p class="text-sm text-zinc-600 mt-1">{{ p.description }}</p>
+            <div class="flex flex-wrap gap-1 mt-2">
+              {% for t in p.tech_stack %}<span class="text-xs px-2 py-0.5 bg-zinc-100 rounded">{{ t }}</span>{% endfor %}
+            </div>
+          </div>
+          <div class="flex flex-col gap-1 text-sm">
+            <button onclick='editProject({{ p.id }}, {{ {"title": p.title, "slug": p.slug, "description": p.description, "tech_stack": p.tech_stack, "github_url": p.github_url or "", "demo_url": p.demo_url or "", "cover_image_id": p.cover_image_id, "featured": p.featured, "display_order": p.display_order} | tojson }})' class="text-indigo-600 hover:underline">Edit</button>
+            <button onclick="deleteProject({{ p.id }})" class="text-red-600 hover:underline">Delete</button>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-zinc-500">No projects yet.</p>
+    {% endif %}
+  </div>
+</div>
+
+<dialog id="edit-dialog" class="rounded-xl p-0 backdrop:bg-black/50">
+  <form id="edit-form" onsubmit="submitEdit(event)" class="p-6 w-[500px] max-w-full space-y-3">
+    <h3 class="font-semibold text-lg">Edit project</h3>
+    <input name="title" placeholder="Title" required class="w-full px-3 py-2 border border-zinc-300 rounded-lg" />
+    <input name="slug" placeholder="Slug" class="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono text-sm" />
+    <textarea name="description" rows="3" class="w-full px-3 py-2 border border-zinc-300 rounded-lg"></textarea>
+    <input name="tech_stack" placeholder="Tech stack (comma-separated)" class="w-full px-3 py-2 border border-zinc-300 rounded-lg" />
+    <input name="github_url" placeholder="GitHub URL" class="w-full px-3 py-2 border border-zinc-300 rounded-lg" />
+    <input name="demo_url" placeholder="Demo URL" class="w-full px-3 py-2 border border-zinc-300 rounded-lg" />
+    <div class="grid grid-cols-3 gap-3">
+      <select name="cover_image_id" class="px-3 py-2 border border-zinc-300 rounded-lg">
+        <option value="">— no cover —</option>
+        {% for img in images %}<option value="{{ img.id }}">{{ img.filename }}</option>{% endfor %}
+      </select>
+      <input type="number" name="display_order" class="px-3 py-2 border border-zinc-300 rounded-lg" />
+      <label class="flex items-center gap-2"><input type="checkbox" name="featured" /> Featured</label>
+    </div>
+    <div class="flex justify-end gap-2 pt-2">
+      <button type="button" onclick="document.getElementById('edit-dialog').close()" class="px-4 py-2 bg-zinc-100 rounded-lg">Cancel</button>
+      <button class="px-4 py-2 bg-indigo-600 text-white rounded-lg">Save</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+let editingId = null;
+
+function payloadFromForm(form) {
+  const fd = new FormData(form);
+  const tech_str = fd.get("tech_stack") || "";
+  const tech_stack = tech_str.split(",").map(s => s.trim()).filter(Boolean);
+  const cover = fd.get("cover_image_id");
+  return {
+    title: fd.get("title"),
+    slug: fd.get("slug") || null,
+    description: fd.get("description") || "",
+    tech_stack,
+    github_url: fd.get("github_url") || null,
+    demo_url: fd.get("demo_url") || null,
+    cover_image_id: cover ? parseInt(cover) : null,
+    featured: fd.get("featured") === "on",
+    display_order: parseInt(fd.get("display_order") || "0"),
+  };
+}
+
+async function saveProject(e, id) {
+  e.preventDefault();
+  const url = id ? `/api/projects/${id}` : "/api/projects";
+  const method = id ? "PUT" : "POST";
+  const res = await fetch(url, {
+    method, headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(payloadFromForm(e.target)),
+  });
+  if (res.ok) location.reload();
+  else alert("Failed: " + res.status);
+}
+
+function editProject(id, data) {
+  editingId = id;
+  const f = document.getElementById("edit-form");
+  f.title.value = data.title;
+  f.slug.value = data.slug;
+  f.description.value = data.description;
+  f.tech_stack.value = (data.tech_stack || []).join(", ");
+  f.github_url.value = data.github_url;
+  f.demo_url.value = data.demo_url;
+  f.cover_image_id.value = data.cover_image_id || "";
+  f.display_order.value = data.display_order;
+  f.featured.checked = data.featured;
+  document.getElementById("edit-dialog").showModal();
+}
+
+function submitEdit(e) { saveProject(e, editingId); }
+
+async function deleteProject(id) {
+  if (!confirm("Delete?")) return;
+  const res = await fetch(`/api/projects/${id}`, {method: "DELETE"});
+  if (res.ok) location.reload();
+}
+</script>
+
+{% endblock %}

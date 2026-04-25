@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.env.local
+*.db
+uploads/*
+!uploads/.gitkeep
+.idea/
+.vscode/
+*.log
+.DS_Store

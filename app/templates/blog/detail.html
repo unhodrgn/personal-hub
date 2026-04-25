@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ post.title }} · {{ site_title }}{% endblock %}
+{% block content %}
+
+<article class="max-w-3xl mx-auto">
+  <a href="/blog" class="text-sm text-indigo-600 hover:underline">← Back to blog</a>
+  <header class="mt-4 mb-8">
+    <h1 class="text-4xl font-bold tracking-tight">{{ post.title }}</h1>
+    <div class="text-sm text-zinc-500 mt-3 flex items-center gap-2">
+      {% if post.published_at %}<span>{{ post.published_at.strftime("%b %d, %Y") }}</span>{% endif %}
+      {% if post.status == "draft" %}<span class="px-2 py-0.5 bg-yellow-100 text-yellow-800 rounded-full text-xs">DRAFT</span>{% endif %}
+      {% for t in post.tags %}<span class="px-2 py-0.5 rounded-full text-xs" style="background-color: {{ t.color }}20; color: {{ t.color }}">{{ t.name }}</span>{% endfor %}
+    </div>
+    {% if post.cover_image %}
+    <img src="{{ post.cover_image.url }}" alt="{{ post.cover_image.alt_text }}" class="mt-6 w-full rounded-xl" />
+    {% endif %}
+  </header>
+
+  <div class="prose prose-zinc max-w-none">
+    {{ post.content_html | safe }}
+  </div>
+
+  {% if user %}
+  <div class="mt-10 pt-6 border-t flex gap-3">
+    <a href="/admin/posts/{{ post.id }}/edit" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">Edit</a>
+  </div>
+  {% endif %}
+</article>
+
+{% endblock %}

@@ -1,0 +1,53 @@
+/* Markdown content */
+.prose h1 { font-size: 1.875rem; font-weight: 700; margin-top: 1.5em; margin-bottom: 0.5em; }
+.prose h2 { font-size: 1.5rem; font-weight: 600; margin-top: 1.5em; margin-bottom: 0.5em; }
+.prose h3 { font-size: 1.25rem; font-weight: 600; margin-top: 1.2em; margin-bottom: 0.4em; }
+.prose p { margin: 0.8em 0; line-height: 1.7; }
+.prose a { color: #4f46e5; text-decoration: underline; }
+.prose ul, .prose ol { margin: 0.8em 0; padding-left: 1.5em; }
+.prose ul { list-style: disc; }
+.prose ol { list-style: decimal; }
+.prose li { margin: 0.3em 0; }
+.prose blockquote {
+  border-left: 4px solid #e4e4e7;
+  padding-left: 1em;
+  color: #52525b;
+  font-style: italic;
+  margin: 1em 0;
+}
+.prose code {
+  background: #f4f4f5;
+  padding: 0.15em 0.35em;
+  border-radius: 0.25em;
+  font-size: 0.9em;
+  font-family: 'JetBrains Mono', monospace;
+}
+.prose pre {
+  background: #18181b;
+  color: #fafafa;
+  padding: 1em;
+  border-radius: 0.5em;
+  overflow-x: auto;
+  margin: 1em 0;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.9em;
+  line-height: 1.5;
+}
+.prose pre code { background: transparent; padding: 0; color: inherit; }
+.prose img { border-radius: 0.5em; margin: 1em 0; }
+.prose table { border-collapse: collapse; margin: 1em 0; width: 100%; }
+.prose th, .prose td { border: 1px solid #e4e4e7; padding: 0.5em 0.75em; }
+.prose th { background: #f4f4f5; font-weight: 600; }
+.prose hr { border: 0; border-top: 1px solid #e4e4e7; margin: 2em 0; }
+
+/* Pygments syntax highlight (one-dark-ish, on dark background) */
+.codehilite { background: #18181b; border-radius: 0.5em; padding: 1em; overflow-x: auto; margin: 1em 0; }
+.codehilite pre { background: transparent; padding: 0; margin: 0; }
+.codehilite .k, .codehilite .kd, .codehilite .kn { color: #c678dd; }       /* keyword */
+.codehilite .s, .codehilite .s1, .codehilite .s2 { color: #98c379; }        /* string */
+.codehilite .c, .codehilite .c1, .codehilite .cm { color: #5c6370; font-style: italic; } /* comment */
+.codehilite .n, .codehilite .nv { color: #e06c75; }                         /* name */
+.codehilite .nf, .codehilite .nc { color: #61afef; }                        /* function/class */
+.codehilite .m, .codehilite .mi, .codehilite .mf { color: #d19a66; }        /* number */
+.codehilite .o { color: #56b6c2; }                                          /* operator */
+.codehilite .nb { color: #e5c07b; }                                         /* builtin */

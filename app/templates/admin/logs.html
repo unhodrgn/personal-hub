@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}Logs · Admin{% endblock %}
+{% block content %}
+
+<div class="flex gap-8">
+  {% include "admin/_nav.html" %}
+  <div class="flex-1">
+    <h1 class="text-2xl font-bold mb-6">Logs (last 30 days)</h1>
+
+    <div class="grid md:grid-cols-2 gap-6">
+      <!-- STUDY -->
+      <section class="bg-white p-5 rounded-xl border border-zinc-200">
+        <h2 class="font-semibold mb-4">📚 Study</h2>
+        <form onsubmit="addStudy(event)" class="space-y-2 mb-4">
+          <div class="grid grid-cols-2 gap-2">
+            <input type="date" name="log_date" value="{{ today.isoformat() }}" required class="px-3 py-2 border border-zinc-300 rounded-lg text-sm" />
+            <input type="text" name="subject" placeholder="Subject (e.g. Database)" required class="px-3 py-2 border border-zinc-300 rounded-lg text-sm" />
+          </div>
+          <input type="number" name="duration_minutes" placeholder="Minutes" required min="1" class="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm" />
+          <input type="text" name="notes" placeholder="Notes (optional)" class="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm" />
+          <button class="w-full py-2 bg-indigo-600 text-white rounded-lg text-sm">+ Add study log</button>
+        </form>
+
+        <div class="space-y-2 max-h-96 overflow-y-auto">
+          {% for log in studies %}
+          <div class="flex items-center justify-between text-sm border-b border-zinc-100 pb-2">
+            <div>
+              <span class="font-medium">{{ log.subject }}</span>
+              <span class="text-zinc-500 ml-2">{{ log.duration_minutes }} min</span>
+              <div class="text-xs text-zinc-400">{{ log.log_date.strftime("%b %d") }}{% if log.notes %} · {{ log.notes }}{% endif %}</div>
+            </div>
+            <button onclick="deleteLog('study', {{ log.id }})" class="text-red-500 text-xs hover:underline">×</button>
+          </div>
+          {% else %}
+          <p class="text-zinc-400 text-sm">No study logs yet.</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      <!-- FITNESS -->
+      <section class="bg-white p-5 rounded-xl border border-zinc-200">
+        <h2 class="font-semibold mb-4">🏃 Fitness</h2>
+        <form onsubmit="addFitness(event)" class="space-y-2 mb-4">
+          <div class="grid grid-cols-2 gap-2">
+            <input type="date" name="log_date" value="{{ today.isoformat() }}" required class="px-3 py-2 border border-zinc-300 rounded-lg text-sm" />
+            <select name="activity" required class="px-3 py-2 border border-zinc-300 rounded-lg text-sm">
+              <option value="run">Run</option>
+              <option value="cycle">Cycle</option>
+              <option value="jumprope">Jump rope</option>
+              <option value="other">Other</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="number" name="duration_minutes" placeholder="Minutes" required min="1" class="px-3 py-2 border border-zinc-300 rounded-lg text-sm" />
+            <input type="number" step="0.1" name="distance_km" placeholder="Distance (km)" class="px-3 py-2 border border-zinc-300 rounded-lg text-sm" />
+          </div>
+          <input type="text" name="notes" placeholder="Notes (optional)" class="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm" />
+          <button class="w-full py-2 bg-indigo-600 text-white rounded-lg text-sm">+ Add fitness log</button>
+        </form>
+
+        <div class="space-y-2 max-h-96 overflow-y-auto">
+          {% for log in fitness %}
+          <div class="flex items-center justify-between text-sm border-b border-zinc-100 pb-2">
+            <div>
+              <span class="font-medium capitalize">{{ log.activity }}</span>
+              <span class="text-zinc-500 ml-2">{{ log.duration_minutes }} min{% if log.distance_km %} · {{ log.distance_km }} km{% endif %}</span>
+              <div class="text-xs text-zinc-400">{{ log.log_date.strftime("%b %d") }}{% if log.notes %} · {{ log.notes }}{% endif %}</div>
+            </div>
+            <button onclick="deleteLog('fitness', {{ log.id }})" class="text-red-500 text-xs hover:underline">×</button>
+          </div>
+          {% else %}
+          <p class="text-zinc-400 text-sm">No fitness logs yet.</p>
+          {% endfor %}
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+async function addStudy(e) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const payload = {
+    log_date: fd.get("log_date"),
+    subject: fd.get("subject"),
+    duration_minutes: parseInt(fd.get("duration_minutes")),
+    notes: fd.get("notes") || "",
+  };
+  const res = await fetch("/api/dashboard/study", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(payload),
+  });
+  if (res.ok) location.reload();
+}
+
+async function addFitness(e) {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const payload = {
+    log_date: fd.get("log_date"),
+    activity: fd.get("activity"),
+    duration_minutes: parseInt(fd.get("duration_minutes")),
+    distance_km: fd.get("distance_km") ? parseFloat(fd.get("distance_km")) : null,
+    notes: fd.get("notes") || "",
+  };
+  const res = await fetch("/api/dashboard/fitness", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(payload),
+  });
+  if (res.ok) location.reload();
+}
+
+async function deleteLog(kind, id) {
+  if (!confirm("Delete?")) return;
+  const res = await fetch(`/api/dashboard/${kind}/${id}`, {method: "DELETE"});
+  if (res.ok) location.reload();
+}
+</script>
+
+{% endblock %}
