@@ -9,7 +9,7 @@
   {% for p in projects %}
   <article class="bg-white rounded-xl border border-zinc-200 overflow-hidden flex flex-col">
     {% if p.cover_image %}
-      <img src="{{ p.cover_image.url }}" alt="{{ p.title }}" class="w-full h-44 object-cover" />
+      <img src="{{ p.cover_image.thumb_url }}" alt="{{ p.cover_image.alt_text or p.title }}" class="w-full h-44 object-cover" loading="lazy" />
     {% endif %}
     <div class="p-5 flex-1 flex flex-col">
       <div class="flex items-start justify-between">
@@ -23,8 +23,8 @@
       </div>
       {% endif %}
       <div class="flex gap-3 mt-4 text-sm">
-        {% if p.github_url %}<a href="{{ p.github_url }}" target="_blank" class="text-indigo-600 hover:underline">GitHub →</a>{% endif %}
-        {% if p.demo_url %}<a href="{{ p.demo_url }}" target="_blank" class="text-indigo-600 hover:underline">Demo →</a>{% endif %}
+        {% if p.github_url %}<a href="{{ p.github_url }}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline">GitHub →</a>{% endif %}
+        {% if p.demo_url %}<a href="{{ p.demo_url }}" target="_blank" rel="noopener noreferrer" class="text-indigo-600 hover:underline">Demo →</a>{% endif %}
       </div>
     </div>
   </article>

@@ -16,12 +16,18 @@ router = APIRouter(prefix="/api/projects", tags=["projects"])
 def list_projects(
     db: Session = Depends(get_db),
     featured: Optional[bool] = None,
-    limit: int = Query(100, le=200),
+    limit: int = Query(100, ge=1, le=200),
+    offset: int = Query(0, ge=0),
 ):
     query = db.query(Project)
     if featured is not None:
         query = query.filter(Project.featured == featured)
-    return query.order_by(Project.display_order, Project.created_at.desc()).limit(limit).all()
+    return (
+        query.order_by(Project.display_order, Project.created_at.desc())
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
 
 
 @router.get("/{slug}", response_model=ProjectOut)
@@ -34,7 +40,9 @@ def get_project(slug: str, db: Session = Depends(get_db)):
 
 @router.post("", response_model=ProjectOut, dependencies=[Depends(require_user)])
 def create_project(payload: ProjectIn, db: Session = Depends(get_db)):
-    slug = payload.slug or slugify(payload.title)
+    slug = slugify(payload.slug or payload.title)
+    if not slug:
+        raise HTTPException(422, "Could not derive a valid slug from title/slug")
     if db.query(Project).filter(Project.slug == slug).first():
         raise HTTPException(409, "Slug already in use")
     project = Project(**{**payload.model_dump(), "slug": slug})
@@ -49,7 +57,9 @@ def update_project(project_id: int, payload: ProjectIn, db: Session = Depends(ge
     project = db.get(Project, project_id)
     if not project:
         raise HTTPException(404, "Project not found")
-    new_slug = payload.slug or slugify(payload.title)
+    new_slug = slugify(payload.slug or payload.title)
+    if not new_slug:
+        raise HTTPException(422, "Could not derive a valid slug from title/slug")
     if new_slug != project.slug and db.query(Project).filter(Project.slug == new_slug).first():
         raise HTTPException(409, "Slug already in use")
     for k, v in payload.model_dump().items():

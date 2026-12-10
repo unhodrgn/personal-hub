@@ -2,7 +2,7 @@
 {% block title %}{% if post %}Edit{% else %}New{% endif %} post · Admin{% endblock %}
 {% block content %}
 
-<div class="flex gap-8">
+<div class="flex flex-col md:flex-row gap-6 md:gap-8">
   {% include "admin/_nav.html" %}
   <div class="flex-1 max-w-3xl">
     <h1 class="text-2xl font-bold mb-6">{% if post %}Edit post{% else %}New post{% endif %}</h1>
@@ -19,8 +19,15 @@
       </div>
 
       <div>
-        <label class="block text-sm font-medium mb-1">Content (Markdown)</label>
+        <div class="flex items-center justify-between mb-1">
+          <label class="block text-sm font-medium">Content (Markdown)</label>
+          <div class="inline-flex rounded-lg border border-zinc-300 overflow-hidden text-xs">
+            <button type="button" id="tab-write" onclick="setEditorMode('write')" class="px-3 py-1 bg-zinc-900 text-white">Write</button>
+            <button type="button" id="tab-preview" onclick="setEditorMode('preview')" class="px-3 py-1 bg-white text-zinc-700 hover:bg-zinc-50">Preview</button>
+          </div>
+        </div>
         <textarea id="content_md" rows="20" class="w-full px-3 py-2 border border-zinc-300 rounded-lg font-mono text-sm">{{ post.content_md if post else '' }}</textarea>
+        <div id="content_preview" class="hidden prose max-w-none p-4 bg-white border border-zinc-300 rounded-lg min-h-[20rem]"></div>
       </div>
 
       <div>
@@ -28,7 +35,7 @@
         <textarea id="excerpt" rows="2" class="w-full px-3 py-2 border border-zinc-300 rounded-lg text-sm">{{ post.excerpt if post else '' }}</textarea>
       </div>
 
-      <div class="grid grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div>
           <label class="block text-sm font-medium mb-1">Status</label>
           <select id="status" class="w-full px-3 py-2 border border-zinc-300 rounded-lg">
@@ -41,7 +48,7 @@
           <select id="cover_image_id" class="w-full px-3 py-2 border border-zinc-300 rounded-lg">
             <option value="">— none —</option>
             {% for img in images %}
-            <option value="{{ img.id }}" {% if post and post.cover_image_id == img.id %}selected{% endif %}>{{ img.filename }}</option>
+            <option value="{{ img.id }}" {% if post and post.cover_image_id == img.id %}selected{% endif %}>{{ img.alt_text or img.filename }}</option>
             {% endfor %}
           </select>
         </div>
@@ -49,7 +56,7 @@
 
       <div>
         <label class="block text-sm font-medium mb-2">Tags</label>
-        <div class="flex flex-wrap gap-2">
+        <div id="tags-container" class="flex flex-wrap gap-2">
           {% set post_tag_ids = post.tags | map(attribute='id') | list if post else [] %}
           {% for t in tags %}
           <label class="inline-flex items-center gap-2 px-3 py-1 border border-zinc-300 rounded-full text-sm cursor-pointer hover:bg-zinc-50">
@@ -77,6 +84,37 @@
 
 <script>
 const POST_ID = {{ post.id if post else 'null' }};
+
+async function setEditorMode(mode) {
+  const editor = document.getElementById("content_md");
+  const preview = document.getElementById("content_preview");
+  const tabWrite = document.getElementById("tab-write");
+  const tabPreview = document.getElementById("tab-preview");
+
+  if (mode === "preview") {
+    tabPreview.className = "px-3 py-1 bg-zinc-900 text-white";
+    tabWrite.className = "px-3 py-1 bg-white text-zinc-700 hover:bg-zinc-50";
+    editor.classList.add("hidden");
+    preview.classList.remove("hidden");
+    preview.innerHTML = '<p class="text-zinc-400 text-sm">Rendering preview...</p>';
+    const res = await fetch("/api/posts/preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ content_md: editor.value }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      preview.innerHTML = data.content_html || '<p class="text-zinc-400 text-sm">Nothing to preview.</p>';
+    } else {
+      preview.innerHTML = '<p class="text-red-600 text-sm">Failed to render preview.</p>';
+    }
+  } else {
+    tabWrite.className = "px-3 py-1 bg-zinc-900 text-white";
+    tabPreview.className = "px-3 py-1 bg-white text-zinc-700 hover:bg-zinc-50";
+    preview.classList.add("hidden");
+    editor.classList.remove("hidden");
+  }
+}
 
 document.getElementById("post-form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -107,7 +145,8 @@ document.getElementById("post-form").addEventListener("submit", async (e) => {
 });
 
 async function addTag() {
-  const name = document.getElementById("new_tag_name").value.trim();
+  const input = document.getElementById("new_tag_name");
+  const name = input.value.trim();
   const color = document.getElementById("new_tag_color").value;
   if (!name) return;
   const res = await fetch("/api/tags", {
@@ -115,8 +154,26 @@ async function addTag() {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ name, color }),
   });
-  if (res.ok) location.reload();
-  else alert("Failed to add tag");
+  if (res.ok) {
+    const tag = await res.json();
+    const label = document.createElement("label");
+    label.className = "inline-flex items-center gap-2 px-3 py-1 border border-zinc-300 rounded-full text-sm cursor-pointer hover:bg-zinc-50";
+    const cb = document.createElement("input");
+    cb.type = "checkbox";
+    cb.className = "tag-cb";
+    cb.value = tag.id;
+    cb.checked = true;
+    const span = document.createElement("span");
+    span.style.color = tag.color;
+    span.textContent = tag.name;
+    label.appendChild(cb);
+    label.appendChild(span);
+    document.getElementById("tags-container").appendChild(label);
+    input.value = "";
+  } else {
+    const err = await res.json().catch(() => ({}));
+    alert("Failed to add tag: " + (err.detail || res.status));
+  }
 }
 </script>
 

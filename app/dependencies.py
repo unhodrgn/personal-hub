@@ -7,6 +7,10 @@ from app.models.user import User
 from app.services.auth import decode_token
 
 
+class AdminAuthRequired(Exception):
+    pass
+
+
 def get_current_user_optional(
     request: Request, db: Session = Depends(get_db)
 ) -> Optional[User]:
@@ -32,4 +36,12 @@ def require_user(
             detail="Not authenticated",
             headers={"WWW-Authenticate": "Bearer"},
         )
+    return user
+
+
+def require_admin_page(
+    user: Optional[User] = Depends(get_current_user_optional),
+) -> User:
+    if user is None:
+        raise AdminAuthRequired()
     return user

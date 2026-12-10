@@ -16,12 +16,12 @@ router = APIRouter(prefix="/api/images", tags=["images"])
 def list_images(
     db: Session = Depends(get_db),
     tag: Optional[str] = None,
-    limit: int = Query(100, le=500),
-    offset: int = 0,
+    limit: int = Query(100, ge=1, le=500),
+    offset: int = Query(0, ge=0),
 ):
     query = db.query(Image)
     if tag:
-        query = query.join(Image.tags).filter(Tag.slug == tag)
+        query = query.join(Image.tags).filter(Tag.slug == tag).distinct()
     return query.order_by(Image.uploaded_at.desc()).offset(offset).limit(limit).all()
 
 
@@ -40,11 +40,16 @@ def upload_image(
         height=h,
         file_size=size,
         mime_type=mime,
-        alt_text=alt_text,
-        caption=caption,
+        alt_text=alt_text[:255],
+        caption=caption[:2000],
     )
     db.add(image)
-    db.commit()
+    try:
+        db.commit()
+    except Exception:
+        db.rollback()
+        delete_file(rel_path)
+        raise
     db.refresh(image)
     return image
 
@@ -74,7 +79,8 @@ def delete_image(image_id: int, db: Session = Depends(get_db)):
     image = db.get(Image, image_id)
     if not image:
         raise HTTPException(404, "Image not found")
-    delete_file(image.filename)
+    rel_path = image.filename
     db.delete(image)
     db.commit()
+    delete_file(rel_path)
     return {"ok": True}

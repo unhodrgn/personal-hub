@@ -11,9 +11,9 @@
   </form>
   {% if tags %}
   <div class="flex flex-wrap gap-2 mt-4">
-    <a href="/blog" class="px-3 py-1 text-sm rounded-full border {% if not current_tag %}bg-zinc-900 text-white border-zinc-900{% else %}border-zinc-300 hover:border-zinc-500{% endif %}">All</a>
+    <a href="/blog{% if q %}?q={{ q | urlencode }}{% endif %}" class="px-3 py-1 text-sm rounded-full border {% if not current_tag %}bg-zinc-900 text-white border-zinc-900{% else %}border-zinc-300 hover:border-zinc-500{% endif %}">All</a>
     {% for t in tags %}
-    <a href="/blog?tag={{ t.slug }}" class="px-3 py-1 text-sm rounded-full border {% if current_tag == t.slug %}bg-zinc-900 text-white border-zinc-900{% else %}border-zinc-300 hover:border-zinc-500{% endif %}">{{ t.name }}</a>
+    <a href="/blog?tag={{ t.slug | urlencode }}{% if q %}&q={{ q | urlencode }}{% endif %}" class="px-3 py-1 text-sm rounded-full border {% if current_tag == t.slug %}bg-zinc-900 text-white border-zinc-900{% else %}border-zinc-300 hover:border-zinc-500{% endif %}">{{ t.name }}</a>
     {% endfor %}
   </div>
   {% endif %}
@@ -25,13 +25,27 @@
   <a href="/blog/{{ post.slug }}" class="block p-6 bg-white rounded-xl border border-zinc-200 hover:border-indigo-300 hover:shadow-sm transition">
     <h2 class="text-xl font-semibold">{{ post.title }}</h2>
     <p class="text-zinc-600 mt-2">{{ post.excerpt }}</p>
-    <div class="text-xs text-zinc-400 mt-3 flex items-center gap-2">
+    <div class="text-xs text-zinc-400 mt-3 flex items-center gap-2 flex-wrap">
       {% if post.published_at %}<span>{{ post.published_at.strftime("%b %d, %Y") }}</span>{% endif %}
       {% for t in post.tags %}<span class="px-2 py-0.5 rounded-full" style="background-color: {{ t.color }}20; color: {{ t.color }}">{{ t.name }}</span>{% endfor %}
     </div>
   </a>
   {% endfor %}
 </div>
+
+{% if total_pages > 1 %}
+<div class="flex items-center justify-between mt-10 pt-6 border-t border-zinc-200 text-sm">
+  <span class="text-zinc-500">Page {{ page }} of {{ total_pages }} ({{ total }} posts)</span>
+  <div class="flex gap-2">
+    {% if page > 1 %}
+    <a href="/blog?page={{ page - 1 }}{% if current_tag %}&tag={{ current_tag | urlencode }}{% endif %}{% if q %}&q={{ q | urlencode }}{% endif %}" class="px-3 py-1.5 bg-white border border-zinc-300 rounded-lg hover:bg-zinc-50">← Prev</a>
+    {% endif %}
+    {% if page < total_pages %}
+    <a href="/blog?page={{ page + 1 }}{% if current_tag %}&tag={{ current_tag | urlencode }}{% endif %}{% if q %}&q={{ q | urlencode }}{% endif %}" class="px-3 py-1.5 bg-white border border-zinc-300 rounded-lg hover:bg-zinc-50">Next →</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
 {% else %}
 <p class="text-zinc-500">No posts yet.</p>
 {% endif %}

@@ -36,7 +36,7 @@
   <div class="grid gap-5 sm:grid-cols-2 md:grid-cols-3">
     {% for p in projects %}
     <div class="bg-white rounded-xl border border-zinc-200 overflow-hidden">
-      {% if p.cover_image %}<img src="{{ p.cover_image.url }}" class="w-full h-32 object-cover" />{% endif %}
+      {% if p.cover_image %}<img src="{{ p.cover_image.thumb_url }}" alt="{{ p.cover_image.alt_text or p.title }}" class="w-full h-32 object-cover" loading="lazy" />{% endif %}
       <div class="p-4">
         <h3 class="font-semibold">{{ p.title }}</h3>
         <p class="text-sm text-zinc-600 mt-1 line-clamp-2">{{ p.description }}</p>
@@ -58,8 +58,8 @@
   </div>
   <div class="grid grid-cols-3 gap-2">
     {% for img in images %}
-    <a href="{{ img.url }}" target="_blank" class="block aspect-square overflow-hidden rounded-lg bg-zinc-100">
-      <img src="{{ img.url }}" alt="{{ img.alt_text }}" class="w-full h-full object-cover hover:scale-105 transition" />
+    <a href="{{ img.url }}" target="_blank" rel="noopener noreferrer" class="block aspect-square overflow-hidden rounded-lg bg-zinc-100">
+      <img src="{{ img.thumb_url }}" alt="{{ img.alt_text }}" class="w-full h-full object-cover hover:scale-105 transition" loading="lazy" />
     </a>
     {% endfor %}
   </div>

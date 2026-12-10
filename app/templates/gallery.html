@@ -8,7 +8,7 @@
 <div class="flex flex-wrap gap-2 mb-8">
   <a href="/gallery" class="px-3 py-1 text-sm rounded-full border {% if not current_tag %}bg-zinc-900 text-white border-zinc-900{% else %}border-zinc-300{% endif %}">All</a>
   {% for t in tags %}
-  <a href="/gallery?tag={{ t.slug }}" class="px-3 py-1 text-sm rounded-full border {% if current_tag == t.slug %}bg-zinc-900 text-white border-zinc-900{% else %}border-zinc-300{% endif %}">{{ t.name }}</a>
+  <a href="/gallery?tag={{ t.slug | urlencode }}" class="px-3 py-1 text-sm rounded-full border {% if current_tag == t.slug %}bg-zinc-900 text-white border-zinc-900{% else %}border-zinc-300{% endif %}">{{ t.name }}</a>
   {% endfor %}
 </div>
 {% endif %}
@@ -16,14 +16,28 @@
 {% if images %}
 <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
   {% for img in images %}
-  <a href="{{ img.url }}" target="_blank" class="block group">
+  <a href="{{ img.url }}" target="_blank" rel="noopener noreferrer" class="block group">
     <div class="aspect-square overflow-hidden rounded-lg bg-zinc-100">
-      <img src="{{ img.url }}" alt="{{ img.alt_text }}" class="w-full h-full object-cover group-hover:scale-105 transition" loading="lazy" />
+      <img src="{{ img.thumb_url }}" alt="{{ img.alt_text }}" class="w-full h-full object-cover group-hover:scale-105 transition" loading="lazy" />
     </div>
     {% if img.caption %}<p class="text-xs text-zinc-500 mt-1 truncate">{{ img.caption }}</p>{% endif %}
   </a>
   {% endfor %}
 </div>
+
+{% if total_pages > 1 %}
+<div class="flex items-center justify-between mt-10 pt-6 border-t border-zinc-200 text-sm">
+  <span class="text-zinc-500">Page {{ page }} of {{ total_pages }} ({{ total }} photos)</span>
+  <div class="flex gap-2">
+    {% if page > 1 %}
+    <a href="/gallery?page={{ page - 1 }}{% if current_tag %}&tag={{ current_tag | urlencode }}{% endif %}" class="px-3 py-1.5 bg-white border border-zinc-300 rounded-lg hover:bg-zinc-50">← Prev</a>
+    {% endif %}
+    {% if page < total_pages %}
+    <a href="/gallery?page={{ page + 1 }}{% if current_tag %}&tag={{ current_tag | urlencode }}{% endif %}" class="px-3 py-1.5 bg-white border border-zinc-300 rounded-lg hover:bg-zinc-50">Next →</a>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
 {% else %}
 <p class="text-zinc-500">No photos yet.</p>
 {% endif %}

@@ -19,6 +19,8 @@ def list_tags(db: Session = Depends(get_db)):
 @router.post("", response_model=TagOut, dependencies=[Depends(require_user)])
 def create_tag(payload: TagIn, db: Session = Depends(get_db)):
     slug = slugify(payload.name)
+    if not slug:
+        raise HTTPException(422, "Could not derive a valid slug from tag name")
     if db.query(Tag).filter((Tag.name == payload.name) | (Tag.slug == slug)).first():
         raise HTTPException(409, "Tag already exists")
     tag = Tag(name=payload.name, slug=slug, color=payload.color)

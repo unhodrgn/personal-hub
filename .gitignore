@@ -12,3 +12,10 @@ uploads/*
 .vscode/
 *.log
 .DS_Store
+.agent
+.gemini
+.claude
+.impeccable
+.kombai
+.dockerignore
+

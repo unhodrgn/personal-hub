@@ -2,7 +2,7 @@
 {% block title %}Posts · Admin{% endblock %}
 {% block content %}
 
-<div class="flex gap-8">
+<div class="flex flex-col md:flex-row gap-6 md:gap-8">
   {% include "admin/_nav.html" %}
   <div class="flex-1">
     <div class="flex items-center justify-between mb-6">
@@ -11,7 +11,7 @@
     </div>
 
     {% if posts %}
-    <div class="bg-white rounded-xl border border-zinc-200 overflow-hidden">
+    <div class="bg-white rounded-xl border border-zinc-200 overflow-x-auto">
       <table class="w-full text-sm">
         <thead class="bg-zinc-50 text-zinc-600">
           <tr>
@@ -36,7 +36,7 @@
               {% endif %}
             </td>
             <td class="px-4 py-3 text-zinc-500">{{ p.updated_at.strftime("%Y-%m-%d") }}</td>
-            <td class="px-4 py-3 text-right">
+            <td class="px-4 py-3 text-right whitespace-nowrap">
               <a href="/admin/posts/{{ p.id }}/edit" class="text-indigo-600 hover:underline mr-3">Edit</a>
               <button onclick="deletePost({{ p.id }})" class="text-red-600 hover:underline">Delete</button>
             </td>
@@ -45,6 +45,20 @@
         </tbody>
       </table>
     </div>
+
+    {% if total_pages > 1 %}
+    <div class="flex items-center justify-between mt-6 text-sm">
+      <span class="text-zinc-500">Page {{ page }} of {{ total_pages }} ({{ total }} posts)</span>
+      <div class="flex gap-2">
+        {% if page > 1 %}
+        <a href="/admin/posts?page={{ page - 1 }}" class="px-3 py-1.5 bg-white border border-zinc-300 rounded-lg hover:bg-zinc-50">← Prev</a>
+        {% endif %}
+        {% if page < total_pages %}
+        <a href="/admin/posts?page={{ page + 1 }}" class="px-3 py-1.5 bg-white border border-zinc-300 rounded-lg hover:bg-zinc-50">Next →</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
     {% else %}
     <p class="text-zinc-500">No posts yet. <a href="/admin/posts/new" class="text-indigo-600">Create one →</a></p>
     {% endif %}
@@ -56,7 +70,10 @@ async function deletePost(id) {
   if (!confirm("Delete this post?")) return;
   const res = await fetch(`/api/posts/${id}`, { method: "DELETE" });
   if (res.ok) location.reload();
-  else alert("Failed");
+  else {
+    const err = await res.json().catch(() => ({}));
+    alert("Failed: " + (err.detail || res.status));
+  }
 }
 </script>
 

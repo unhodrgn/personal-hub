@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{% block title %}{{ site_title }}{% endblock %}</title>
-  <meta name="description" content="{{ site_description }}" />
+  <meta name="description" content="{% block meta_description %}{{ site_description }}{% endblock %}" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/static/css/style.css" />
   <script>
@@ -28,9 +28,9 @@
     <div class="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between">
       <a href="/" class="font-semibold tracking-tight">{{ site_title }}</a>
       <nav class="flex items-center gap-5 text-sm">
-        <a href="/blog" class="hover:text-indigo-600">Blog</a>
-        <a href="/projects" class="hover:text-indigo-600">Projects</a>
-        <a href="/gallery" class="hover:text-indigo-600">Gallery</a>
+        <a href="/blog" class="{% if current_path.startswith('/blog') %}text-indigo-600 font-medium{% else %}hover:text-indigo-600{% endif %}">Blog</a>
+        <a href="/projects" class="{% if current_path.startswith('/projects') %}text-indigo-600 font-medium{% else %}hover:text-indigo-600{% endif %}">Projects</a>
+        <a href="/gallery" class="{% if current_path.startswith('/gallery') %}text-indigo-600 font-medium{% else %}hover:text-indigo-600{% endif %}">Gallery</a>
         {% if user %}
           <a href="/admin" class="text-indigo-600 font-medium">Admin</a>
           <form action="/auth/logout" method="post" class="inline">

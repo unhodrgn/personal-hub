@@ -1,3 +1,4 @@
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 
@@ -9,6 +10,37 @@ from app.config import settings
 from app.models.user import User
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+_login_attempts: dict[str, list[float]] = {}
+
+
+def _prune_attempts(client_ip: str, now: float) -> list[float]:
+    cutoff = now - settings.LOGIN_RATE_LIMIT_WINDOW_SECONDS
+    recent = [ts for ts in _login_attempts.get(client_ip, []) if ts > cutoff]
+    if recent:
+        _login_attempts[client_ip] = recent
+    else:
+        _login_attempts.pop(client_ip, None)
+    return recent
+
+
+def is_login_rate_limited(client_ip: str) -> bool:
+    recent = _prune_attempts(client_ip, time.monotonic())
+    return len(recent) >= settings.LOGIN_RATE_LIMIT_MAX_ATTEMPTS
+
+
+def record_login_failure(client_ip: str) -> None:
+    now = time.monotonic()
+    recent = _prune_attempts(client_ip, now)
+    recent.append(now)
+    _login_attempts[client_ip] = recent
+
+
+def clear_login_failures(client_ip: str) -> None:
+    _login_attempts.pop(client_ip, None)
+
+
+def reset_login_rate_limiter() -> None:
+    _login_attempts.clear()
 
 
 def hash_password(plain: str) -> str:

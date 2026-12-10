@@ -2,12 +2,12 @@
 {% block title %}Admin · {{ site_title }}{% endblock %}
 {% block content %}
 
-<div class="flex gap-8">
+<div class="flex flex-col md:flex-row gap-6 md:gap-8">
   {% include "admin/_nav.html" %}
   <div class="flex-1">
     <h1 class="text-2xl font-bold mb-6">Dashboard</h1>
 
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
       <div class="bg-white p-5 rounded-xl border border-zinc-200">
         <div class="text-3xl font-bold">{{ counts.posts }}</div>
         <div class="text-sm text-zinc-500">Posts ({{ counts.drafts }} drafts)</div>
@@ -24,13 +24,64 @@
         <div class="text-3xl font-bold">{{ (week_study / 60) | round(1) }}h</div>
         <div class="text-sm text-zinc-500">Study (7d)</div>
       </div>
+      <div class="bg-white p-5 rounded-xl border border-zinc-200">
+        <div class="text-3xl font-bold">{{ (week_fitness / 60) | round(1) }}h</div>
+        <div class="text-sm text-zinc-500">Fitness (7d)</div>
+      </div>
     </div>
+
+    {% if study_by_subject or fitness_by_activity %}
+    <div class="grid md:grid-cols-2 gap-6 mb-8">
+      <section class="bg-white p-5 rounded-xl border border-zinc-200">
+        <h2 class="font-semibold mb-3 text-sm text-zinc-700">Study by subject (7d)</h2>
+        {% if study_by_subject %}
+        <div class="space-y-2.5">
+          {% for subject, mins in study_by_subject %}
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium">{{ subject }}</span>
+              <span class="text-zinc-500">{{ mins }} min</span>
+            </div>
+            <div class="w-full h-2 bg-zinc-100 rounded-full overflow-hidden">
+              <div class="h-full bg-indigo-500 rounded-full" style="width: {{ ((mins / week_study) * 100) | round(1) if week_study else 0 }}%"></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-zinc-400">No study logs in the last 7 days.</p>
+        {% endif %}
+      </section>
+
+      <section class="bg-white p-5 rounded-xl border border-zinc-200">
+        <h2 class="font-semibold mb-3 text-sm text-zinc-700">Fitness by activity (7d)</h2>
+        {% if fitness_by_activity %}
+        <div class="space-y-2.5">
+          {% for activity, mins in fitness_by_activity %}
+          <div>
+            <div class="flex justify-between text-xs mb-1">
+              <span class="font-medium capitalize">{{ activity }}</span>
+              <span class="text-zinc-500">{{ mins }} min</span>
+            </div>
+            <div class="w-full h-2 bg-zinc-100 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-500 rounded-full" style="width: {{ ((mins / week_fitness) * 100) | round(1) if week_fitness else 0 }}%"></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-sm text-zinc-400">No fitness logs in the last 7 days.</p>
+        {% endif %}
+      </section>
+    </div>
+    {% endif %}
 
     <h2 class="font-semibold mb-3">Quick actions</h2>
     <div class="flex flex-wrap gap-3">
       <a href="/admin/posts/new" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm">+ New post</a>
       <a href="/admin/images" class="px-4 py-2 bg-zinc-100 hover:bg-zinc-200 rounded-lg text-sm">Upload image</a>
       <a href="/admin/projects" class="px-4 py-2 bg-zinc-100 hover:bg-zinc-200 rounded-lg text-sm">Manage projects</a>
+      <a href="/admin/tags" class="px-4 py-2 bg-zinc-100 hover:bg-zinc-200 rounded-lg text-sm">Manage tags</a>
       <a href="/admin/logs" class="px-4 py-2 bg-zinc-100 hover:bg-zinc-200 rounded-lg text-sm">Log study/fitness</a>
     </div>
   </div>

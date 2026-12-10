@@ -16,7 +16,7 @@ router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 # ---------- Study ----------
 @router.get("/study", response_model=List[StudyLogOut], dependencies=[Depends(require_user)])
 def list_study(db: Session = Depends(get_db), days: int = Query(30, ge=1, le=365)):
-    since = date.today() - timedelta(days=days)
+    since = date.today() - timedelta(days=days - 1)
     return (
         db.query(StudyLog)
         .filter(StudyLog.log_date >= since)
@@ -47,7 +47,7 @@ def delete_study(log_id: int, db: Session = Depends(get_db)):
 # ---------- Fitness ----------
 @router.get("/fitness", response_model=List[FitnessLogOut], dependencies=[Depends(require_user)])
 def list_fitness(db: Session = Depends(get_db), days: int = Query(30, ge=1, le=365)):
-    since = date.today() - timedelta(days=days)
+    since = date.today() - timedelta(days=days - 1)
     return (
         db.query(FitnessLog)
         .filter(FitnessLog.log_date >= since)
@@ -78,7 +78,7 @@ def delete_fitness(log_id: int, db: Session = Depends(get_db)):
 # ---------- Stats ----------
 @router.get("/stats", dependencies=[Depends(require_user)])
 def stats(db: Session = Depends(get_db), days: int = Query(7, ge=1, le=90)):
-    since = date.today() - timedelta(days=days)
+    since = date.today() - timedelta(days=days - 1)
 
     study_total = (
         db.query(func.coalesce(func.sum(StudyLog.duration_minutes), 0))
